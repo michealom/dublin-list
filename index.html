@@ -40,7 +40,7 @@ button,select,input,textarea{font:inherit;color:inherit}
    <h1>Dublin bars &amp; restaurants</h1>
    <p>Rated out of ten, ordered from Dalkey up to Clontarf.</p>
    <div class="figs" id="figs"></div>
-   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="addBtn" hidden>Add a place</button><button class="btn ghost" id="authBtn">Sign in to edit</button><span id="who" style="color:var(--mute);font-size:14px"></span></div>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="addBtn" hidden>Add a place</button><button class="btn ghost" id="authBtn" hidden>Sign in to edit</button><span id="who" style="color:var(--mute);font-size:14px"></span></div>
   </div>
   <div class="mosaic" id="mosaic" aria-label="Categories"></div>
  </div>
@@ -180,6 +180,7 @@ select,.fld input,.fld textarea{min-height:44px;padding:0 10px;border:1.5px soli
 <script>
 // ===== YOUR SETTINGS: paste these from Supabase > Project Settings > API =====
 const SUPABASE_URL="https://nqhpljljamfltdxasapv.supabase.co";
+const OWNER_EMAIL="momorain2009@hotmail.com";
 const SUPABASE_ANON_KEY="sb_publishable_dPC11dNb3qPpuqIFWKfHHA_lNFnbE_L";
 // ============================================================================
 {
@@ -260,7 +261,8 @@ render();
 // data
 async function load(){const {data,error}=await db.from("places").select("*").order("sort_order");if(error){warn("Couldn't load the list: "+error.message);return}
  P=data.map(x=>({id:x.id,n:x.name,c:x.category,a:x.area,z:+x.zone||0,t:x.type,r:x.rating==null?null:+x.rating,p:x.price,s:x.status,no:x.notes,up:x.up_next,o:x.sort_order}));loaded=true;warn("");render()}
-function setUser(u){canWrite=!!u;$("addBtn").hidden=!u;$("authBtn").textContent=u?"Sign out":"Sign in to edit";$("who").textContent=u?u.email:"";render()}
+function setUser(u){const own=!!u&&(u.email||"").toLowerCase()===OWNER_EMAIL;canWrite=own;$("addBtn").hidden=!own;$("authBtn").hidden=!u&&location.hash!=="#edit";$("authBtn").textContent=u?"Sign out":"Sign in to edit";$("who").textContent=u?(own?u.email:u.email+" · view only"):"";render()}
+addEventListener("hashchange",()=>{if(!canWrite&&location.hash==="#edit")$("authBtn").hidden=false});
 $("authBtn").addEventListener("click",async()=>{if(canWrite){await db.auth.signOut();setUser(null)}else{$("lmsg").textContent="";$("lov").classList.add("on");$("lemail").focus()}});
 $("lcancel").addEventListener("click",()=>$("lov").classList.remove("on"));
 $("lform").addEventListener("submit",async e=>{e.preventDefault();$("lmsg").textContent="Sending…";const {error}=await db.auth.signInWithOtp({email:$("lemail").value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});$("lmsg").textContent=error?"Couldn't send: "+error.message:"Check your email and tap the link."});
