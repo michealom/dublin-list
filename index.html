@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dublin bars & restaurants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#103c44;--bg2:#0b3038;--pan:#18505a;--ink:#fbf1de;--mute:#b9d0cc;--brass:#f2c14e;--line:#2a6570}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:clamp(28px,4vw,40px)}
+.band{padding-block:clamp(26px,4vw,52px);padding-inline:max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--brass);color:#2a1d05;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--bg2)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(40px,6.4vw,72px)}
+.hero p{color:var(--mute);margin:12px 0 20px;max-width:44ch}
+.figs{display:flex;flex-wrap:wrap;gap:10px 30px;margin-bottom:20px}
+.figs b{display:block;font:700 clamp(32px,4vw,44px)/1 Fraunces,Georgia,serif;color:var(--brass)}
+.figs span{color:var(--mute);font-size:14px}
+.mosaic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mosaic button{aspect-ratio:1;border:0;border-radius:16px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:12px;text-align:left;font-weight:700;font-size:15px;line-height:1.15}
+.mosaic button b{font:700 clamp(24px,3vw,34px)/1 Fraunces,Georgia,serif}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.mosaic button{aspect-ratio:auto;min-height:92px}}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <div>
+   <h1>Dublin bars &amp; restaurants</h1>
+   <p>Rated out of ten, ordered from Dalkey up to Clontarf.</p>
+   <div class="figs" id="figs"></div>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="addBtn" hidden>Add a place</button><button class="btn ghost" id="authBtn">Sign in to edit</button><span id="who" style="color:var(--mute);font-size:14px"></span></div>
+  </div>
+  <div class="mosaic" id="mosaic" aria-label="Categories"></div>
+ </div>
+</header>
+
+<style>
+.next .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 20px;margin-bottom:16px}
+.next .top p{margin:0;color:var(--mute);font-size:15px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.strip>*{scroll-snap-align:start}
+.msg{color:var(--mute);margin:0}
+</style>
+<section class="band next">
+ <div class="wrap">
+  <div class="top"><h2>Up next</h2><p id="upHint">Where I'm going next.</p></div>
+  <div class="strip" id="upnext"><p class="msg">Loading your list…</p></div>
+ </div>
+</section>
+
+<style>
+.list{background:var(--bg)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:2px solid transparent;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px;opacity:.72}
+.chip small{font-weight:500;opacity:.8}
+.chip[aria-pressed=true]{opacity:1;border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+#q{flex:1 1 220px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg2);font-size:16px}
+select,.fld input,.fld textarea{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg2);font-size:16px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 14px;min-height:41px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.zones{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;margin-top:6px}
+.zones button{border:0;cursor:pointer;min-height:44px;background:var(--pan);border-radius:8px;font-size:13px;font-weight:700;color:var(--mute);position:relative;overflow:hidden;padding:0}
+.zones button span{position:absolute;inset:auto 0 0 0;background:var(--brass);opacity:.35}
+.zones button[aria-pressed=true]{background:var(--brass);color:#2a1d05}
+.zcap{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin:6px 0 10px}
+.zh{display:flex;align-items:baseline;gap:10px;margin:28px 0 12px}
+.zh b{font:700 22px/1.1 Fraunces,Georgia,serif}.zh span{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{position:relative;border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:4px;cursor:pointer;border:0;text-align:left;min-height:150px;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.card h3{font-size:22px;padding-right:58px}
+.card .m{font-size:14px;opacity:.85}
+.card .n{font-size:14px;margin-top:4px}
+.card .ft{margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:8px;font-size:14px;font-weight:600}
+.rt{position:absolute;top:12px;right:12px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#1e1a14;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.rt.no{background:rgba(255,255,255,.2);color:inherit;font-weight:600;box-shadow:none}
+.tag{padding:2px 10px;border-radius:99px;font-size:13px;background:rgba(0,0,0,.18)}
+.tag.Tried{background:rgba(255,255,255,.9);color:#1e1a14}
+.star{margin-left:auto;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.15);cursor:pointer;font-size:20px;color:inherit;opacity:.55}
+.star[aria-pressed=true]{opacity:1;background:var(--brass);color:#2a1d05}
+.count{color:var(--mute);font-size:14px;margin:0}
+.warn{background:#5a2a1a;border-radius:12px;padding:10px 14px;margin:10px 0;display:none}
+@media(max-width:600px){.zones button{font-size:11px}}
+</style>
+<main class="band list" id="list">
+ <div class="wrap">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 20px"><h2>The list</h2><p class="count" id="count"></p></div>
+  <div class="warn" id="warn"></div>
+  <div class="ctl"><div class="chips" id="chips" role="group" aria-label="Category"></div></div>
+  <div class="ctl">
+   <input id="q" type="search" placeholder="Search all places" aria-label="Search">
+   <div class="seg" id="seg" role="group" aria-label="Status"><button data-s="" aria-pressed="true">All</button><button data-s="Tried" aria-pressed="false">Tried</button><button data-s="To try" aria-pressed="false">To try</button></div>
+   <select id="price" aria-label="Price"><option value="">Any price</option><option>€</option><option>€€</option><option>€€€</option><option>€€€€</option></select>
+   <select id="sort" aria-label="Sort"><option value="z">South to north</option><option value="r">Highest rated</option><option value="a">A to Z</option></select>
+  </div>
+  <div class="zones" id="zones" role="group" aria-label="Zone, south to north"></div>
+  <div class="zcap"><span>South</span><span id="zname">Tap a zone to filter</span><span>North</span></div>
+  <div id="out"></div>
+ </div>
+</main>
+
+<style>
+.best{background:var(--bg2)}
+.best p{color:var(--mute);margin:6px 0 20px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3em;gap:12px;align-items:center;font-size:15px}
+.bar .t{height:24px;border-radius:6px;background:var(--pan);overflow:hidden}.bar .t span{display:block;height:100%;border-radius:6px}
+.bar b{text-align:right;color:var(--brass)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:28px;color:var(--mute);font-size:14px}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.6em}}
+</style>
+<section class="band best">
+ <div class="wrap">
+  <h2>The best so far</h2>
+  <p>Everything rated 9 or higher.</p>
+  <div class="bars" id="bars"></div>
+  <div class="tools"><button class="btn ghost" id="csv">Copy list as CSV</button><span id="csvmsg">Paste into Excel for a backup.</span></div>
+ </div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(5,20,24,.72);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
+.ov.on{display:flex}
+.sheet{background:var(--bg2);border-radius:20px;width:min(560px,100%);max-height:calc(100% - 16px);overflow:auto;padding:22px;border-top:8px solid var(--brass)}
+.sheet h3{font-size:28px;margin-bottom:14px}
+.fld{display:grid;gap:4px;margin-bottom:12px;font-size:14px;color:var(--mute)}
+.fld input,.fld textarea,.fld select{color:var(--ink);width:100%}
+.fld textarea{min-height:80px;padding:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.rate{display:flex;flex-wrap:wrap;gap:6px}
+.rate button{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--pan);cursor:pointer;font-weight:700}
+.rate button[aria-pressed=true]{background:var(--brass);color:#2a1d05;border-color:var(--brass)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink)}
+.chk input{width:22px;height:22px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.acts .del{margin-left:auto;background:none;border:0;color:#ff9a7a;cursor:pointer;min-height:44px}
+#err{color:#ff9a7a;font-size:14px;min-height:1em}
+@media(min-width:700px){.ov{align-items:center}}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="eh">
+ <form class="sheet" id="form">
+  <h3 id="eh">Edit place</h3>
+  <label class="fld">Name<input id="f_n" required autocomplete="off"></label>
+  <div class="fld">Your rating<div class="rate" id="rate"></div></div>
+  <div class="two"><label class="fld">Exact rating<input id="f_r" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="Not rated"></label>
+  <label class="fld">Status<select id="f_s"><option>Tried</option><option>To try</option><option>Suggested</option></select></label></div>
+  <label class="fld">Notes<textarea id="f_no"></textarea></label>
+  <div class="two"><label class="fld">Category<select id="f_c"></select></label><label class="fld">Price<select id="f_p"><option value="">–</option><option>€</option><option>€€</option><option>€€€</option><option>€€€€</option></select></label></div>
+  <div class="two"><label class="fld">Area<input id="f_a" autocomplete="off"></label><label class="fld">Type<input id="f_t" autocomplete="off"></label></div>
+  <label class="fld">Zone (south to north)<select id="f_z"></select></label>
+  <label class="chk"><input type="checkbox" id="f_up"> On my up-next list</label>
+  <p id="err"></p>
+  <div class="acts"><button class="btn" type="submit" id="saveBtn">Save</button><button class="btn ghost" type="button" id="cancel">Cancel</button><button class="del" type="button" id="del">Delete place</button></div>
+ </form>
+</div>
+
+<div class="ov" id="lov" role="dialog" aria-modal="true" aria-labelledby="lh">
+ <form class="sheet" id="lform">
+  <h3 id="lh">Sign in to edit</h3>
+  <p style="color:var(--mute);margin:0 0 14px">Enter your email and we'll send you a sign-in link. Open it on this device.</p>
+  <label class="fld">Email<input id="lemail" type="email" required autocomplete="email"></label>
+  <p id="lmsg" style="font-size:14px;min-height:1em"></p>
+  <div class="acts"><button class="btn" type="submit">Send link</button><button class="btn ghost" type="button" id="lcancel">Cancel</button></div>
+ </form>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
+<script>
+// ===== YOUR SETTINGS: paste these from Supabase > Project Settings > API =====
+const SUPABASE_URL="https://nqhpljljamfltdxasapv.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_dPC11dNb3qPpuqIFWKfHHA_lNFnbE_L";
+// ============================================================================
+{
+const CAT=[["Brunch","Brunch & lunch","#e85d3f","#fff"],["Coffee","Coffee","#9a6440","#fff"],["Bakeries","Bakeries & gelato","#ef93b6","#2a1020"],["Dinner","Dinner","#3a74d6","#fff"],["Bars","Bars","#8256d0","#fff"],["Pubs","Pubs","#1f9473","#fff"],["Guinness","Creamy Guinness","#221d1a","#fbf1de"],["Takeaways","Takeaways","#f4b740","#2a1d05"]];
+const CN=Object.fromEntries(CAT.map(c=>[c[0],c]));
+const ZN=["","Dalkey – Dún Laoghaire","Monkstown – Blackrock – Stillorgan","Terenure – Rathgar – Rathmines","Ranelagh – Clonskeagh","Ballsbridge – Sandymount – Docklands","Portobello – Camden – Aungier","Stephen's Green – Baggot – Dawson","Grafton quarter","Trinity – Temple Bar – Dame St","Liberties","North inner city – Smithfield","Phibsborough – Drumcondra – Glasnevin","Clontarf"];
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=r=>{const h=r<=7?18:r>=10?130:r<8.5?18+(r-7)/1.5*30:48+(r-8.5)/1.5*82;return`hsl(${h} 78% ${r>=9.4?58:66}%)`};
+let P=[],db=null,canWrite=false,loaded=false,edit=null;
+const st={cat:"Dinner",s:"",q:"",price:"",sort:"z",z:0};
+$("f_c").innerHTML=CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("");
+$("f_z").innerHTML=ZN.map((z,i)=>i?`<option value="${i}">${i} · ${z}</option>`:"").join("");
+$("rate").innerHTML=[6,7,7.5,8,8.5,9,9.5,10].map(v=>`<button type="button" data-v="${v}">${v}</button>`).join("")+`<button type="button" data-v="">Clear</button>`;
+const card=p=>{const c=CN[p.c]||CAT[3];return`<div class="card" ${canWrite?`role="button" tabindex="0"`:""} data-id="${esc(p.id)}" style="background:${c[2]};color:${c[3]}">
+${p.r!=null?`<div class="rt" style="background:${col(p.r)}">${p.r.toFixed(1)}</div>`:`<div class="rt no">–</div>`}
+<h3>${esc(p.n)}</h3><div class="m">${esc([p.t,p.a].filter(Boolean).join(" · "))}</div>${p.no?`<div class="n">${esc(p.no)}</div>`:""}
+<div class="ft"><span class="tag ${p.s==="Tried"?"Tried":""}">${esc(p.s||"To try")}</span>${p.p?`<span>${esc(p.p)}</span>`:""}${canWrite?`<button class="star" data-star="${esc(p.id)}" aria-pressed="${!!p.up}" aria-label="Up next: ${esc(p.n)}">★</button>`:""}</div></div>`};
+function render(){
+ const tried=P.filter(p=>p.s==="Tried").length;
+ $("figs").innerHTML=loaded?[[P.length,"places"],[tried,"tried"],[P.length-tried,"still to try"]].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join(""):"";
+ $("mosaic").innerHTML=CAT.map(c=>`<button data-c="${c[0]}" style="background:${c[2]};color:${c[3]}"><b>${P.filter(p=>p.c===c[0]).length||""}</b>${c[1]}</button>`).join("");
+ $("chips").innerHTML=CAT.map(c=>`<button class="chip" data-c="${c[0]}" style="background:${c[2]};color:${c[3]}" aria-pressed="${st.cat===c[0]&&!st.q}">${c[1]}<small>${P.filter(p=>p.c===c[0]).length}</small></button>`).join("");
+ const base=P.filter(p=>st.q||p.c===st.cat);
+ let L=base.filter(p=>(!st.s||(st.s==="Tried"?p.s==="Tried":p.s!=="Tried"))&&(!st.price||p.p===st.price)&&(!st.z||p.z===st.z)&&(!st.q||[p.n,p.a,p.t,p.no].join(" ").toLowerCase().includes(st.q)));
+ const zc=[...Array(14)].map((_,z)=>base.filter(p=>p.z===z).length),mx=Math.max(...zc,1);
+ $("zones").innerHTML=zc.slice(1).map((n,i)=>`<button data-z="${i+1}" aria-pressed="${st.z===i+1}" title="${esc(ZN[i+1])} (${n})">${i+1}<span style="height:${n/mx*100}%"></span></button>`).join("");
+ $("zname").textContent=st.z?`${ZN[st.z]} · tap again to clear`:"Tap a zone to filter";
+ if(st.sort==="r")L.sort((a,b)=>(b.r??-1)-(a.r??-1));else if(st.sort==="a")L.sort((a,b)=>a.n.localeCompare(b.n));else L.sort((a,b)=>(a.z||99)-(b.z||99)||(a.o??0)-(b.o??0));
+ $("count").textContent=loaded?`${L.length} ${L.length===1?"place":"places"}${st.q?" across all categories":" in "+CN[st.cat][1].toLowerCase()}`:"";
+ let h="";
+ if(!loaded)h=`<p class="msg">Loading your list…</p>`;
+ else if(!L.length)h=`<p class="msg" style="padding:30px 0">Nothing matches. Try clearing a filter.</p>`;
+ else if(st.sort==="z"){let z=-1,g="";for(const p of L){if(p.z!==z){if(g)h+=g+"</div>";z=p.z;g=`<div class="zh"><b>${esc(ZN[z]||"No zone yet")}</b><span>Zone ${z||"–"}</span></div><div class="grid">`}g+=card(p)}h+=g+"</div>"}
+ else h=`<div class="grid">${L.map(card).join("")}</div>`;
+ $("out").innerHTML=h;
+ const U=P.filter(p=>p.up).sort((a,b)=>(a.z||99)-(b.z||99));
+ if(loaded)$("upnext").innerHTML=U.length?U.map(card).join(""):`<p class="msg">Nothing lined up yet. Star a place below.</p>`;
+ const seen=new Set(),B=P.filter(p=>p.r>=9).sort((a,b)=>b.r-a.r).filter(p=>!seen.has(p.n)&&seen.add(p.n));
+ $("bars").innerHTML=B.map(p=>`<div class="bar"><span>${esc(p.n)}</span><div class="t"><span style="width:${Math.max(4,(p.r-7)/3*100)}%;background:${(CN[p.c]||CAT[3])[2]}"></span></div><b>${p.r.toFixed(1)}</b></div>`).join("")||`<p class="msg">Nothing rated 9 or more yet.</p>`;
+}
+function warn(t){$("warn").textContent=t;$("warn").style.display=t?"block":"none"}
+// interactions
+$("mosaic").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.cat=b.dataset.c;st.q="";$("q").value="";render();$("list").scrollIntoView({behavior:"smooth"})}});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){st.cat=b.dataset.c;st.q="";$("q").value="";render()}});
+$("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.s=b.dataset.s;[...$("seg").children].forEach(x=>x.setAttribute("aria-pressed",x===b));render()}});
+$("q").addEventListener("input",e=>{st.q=e.target.value.toLowerCase().trim();render()});
+$("price").addEventListener("change",e=>{st.price=e.target.value;render()});
+$("sort").addEventListener("change",e=>{st.sort=e.target.value;render()});
+$("zones").addEventListener("click",e=>{const b=e.target.closest("button");if(b){const z=+b.dataset.z;st.z=st.z===z?0:z;render()}});
+const toRow=o=>({name:o.n,category:o.c,area:o.a||"",zone:o.z||0,type:o.t||"",rating:o.r,price:o.p||null,status:o.s,notes:o.no||"",up_next:!!o.up,sort_order:o.o??100000,updated_at:new Date().toISOString()});
+async function write(id,obj){if(!db)throw{message:"Not connected."};const q=id?db.from("places").update(toRow(obj)).eq("id",id).select():db.from("places").insert(toRow(obj)).select();const {data,error}=await q;if(error)throw error;if(!data||!data.length)throw{message:"Not allowed – are you signed in with your own email?"};await load()}
+async function toggleStar(id){const p=P.find(x=>x.id===id);if(!p||!canWrite)return;p.up=!p.up;render();try{await write(id,{...p})}catch(e){p.up=!p.up;render();warn("Couldn't save that star. "+(e.message||""))}}
+function onCards(e){const s=e.target.closest("[data-star]");if(s){e.stopPropagation();toggleStar(s.dataset.star);return}const c=e.target.closest(".card");if(c&&canWrite)openEd(P.find(p=>p.id===c.dataset.id))}
+for(const el of [$("out"),$("upnext")]){el.addEventListener("click",onCards);el.addEventListener("keydown",e=>{if(canWrite&&(e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault();openEd(P.find(p=>p.id===e.target.dataset.id))}})}
+// editor
+const F=k=>$("f_"+k);
+function markRate(){const v=F("r").value;[...$("rate").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v!==""&&+b.dataset.v===+v&&v!==""))}
+function openEd(p){edit=p||null;const d=p||{c:st.cat,s:"To try",z:st.z||""};
+ $("eh").textContent=p?"Edit place":"Add a place";F("n").value=d.n||"";F("r").value=d.r??"";F("s").value=d.s||"To try";F("no").value=d.no||"";F("c").value=d.c;F("p").value=d.p||"";F("a").value=d.a||"";F("t").value=d.t||"";F("z").value=d.z||"";F("up").checked=!!d.up;
+ $("del").style.display=p?"":"none";$("err").textContent=canWrite?"":"You can view this list but not edit it.";$("saveBtn").disabled=!canWrite;markRate();$("ov").classList.add("on");F(p?"r":"n").focus()}
+function close(){$("ov").classList.remove("on");edit=null}
+$("rate").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F("r").value=b.dataset.v;if(b.dataset.v!==""&&F("s").value!=="Tried")F("s").value="Tried";markRate()});
+F("r").addEventListener("input",()=>{if(F("r").value!==""&&F("s").value!=="Tried")F("s").value="Tried";markRate()});
+$("cancel").addEventListener("click",close);
+$("ov").addEventListener("click",e=>{if(e.target===$("ov"))close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ov").classList.contains("on"))close()});
+$("addBtn").addEventListener("click",()=>openEd(null));
+$("form").addEventListener("submit",async e=>{e.preventDefault();const rv=F("r").value;const r=rv===""?null:Math.min(10,Math.max(0,Math.round(+rv*10)/10));
+ const o={n:F("n").value.trim(),c:F("c").value,a:F("a").value.trim(),t:F("t").value.trim(),r,p:F("p").value||null,s:F("s").value,no:F("no").value.trim(),z:+F("z").value||0,up:F("up").checked,o:edit?edit.o??0:1e6};
+ if(!o.n){$("err").textContent="Give it a name.";return}
+ $("saveBtn").disabled=true;$("err").textContent="Saving…";
+ try{await write(edit&&edit.id,o);close()}catch(err){$("err").textContent="Couldn't save. "+(err.message||"Try again.")}finally{$("saveBtn").disabled=!canWrite}});
+$("del").addEventListener("click",async()=>{if(!edit)return;if($("del").dataset.sure!=="1"){$("del").dataset.sure="1";$("del").textContent="Tap again to delete";return}
+ try{const {error}=await db.from("places").delete().eq("id",edit.id);if(error)throw error;await load();close()}catch(err){$("err").textContent="Couldn't delete. "+(err.message||"")}finally{$("del").dataset.sure="";$("del").textContent="Delete place"}});
+$("csv").addEventListener("click",async()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const rows=[["Name","Category","Area","Zone","Type","Rating","Price","Status","Notes","Up next"],...[...P].sort((a,b)=>a.c.localeCompare(b.c)||(a.z-b.z)).map(p=>[p.n,(CN[p.c]||[0,p.c])[1],p.a,p.z?p.z+" "+ZN[p.z]:"",p.t,p.r??"",p.p,p.s,p.no,p.up?"Yes":""])];
+ try{await navigator.clipboard.writeText(rows.map(r=>r.map(q).join(",")).join("\n"));$("csvmsg").textContent=`Copied ${P.length} places. Paste into Excel.`}catch(e){$("csvmsg").textContent="Your browser blocked copying here."}});
+render();
+// data
+async function load(){const {data,error}=await db.from("places").select("*").order("sort_order");if(error){warn("Couldn't load the list: "+error.message);return}
+ P=data.map(x=>({id:x.id,n:x.name,c:x.category,a:x.area,z:+x.zone||0,t:x.type,r:x.rating==null?null:+x.rating,p:x.price,s:x.status,no:x.notes,up:x.up_next,o:x.sort_order}));loaded=true;warn("");render()}
+function setUser(u){canWrite=!!u;$("addBtn").hidden=!u;$("authBtn").textContent=u?"Sign out":"Sign in to edit";$("who").textContent=u?u.email:"";render()}
+$("authBtn").addEventListener("click",async()=>{if(canWrite){await db.auth.signOut();setUser(null)}else{$("lmsg").textContent="";$("lov").classList.add("on");$("lemail").focus()}});
+$("lcancel").addEventListener("click",()=>$("lov").classList.remove("on"));
+$("lform").addEventListener("submit",async e=>{e.preventDefault();$("lmsg").textContent="Sending…";const {error}=await db.auth.signInWithOtp({email:$("lemail").value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});$("lmsg").textContent=error?"Couldn't send: "+error.message:"Check your email and tap the link."});
+if(!window.supabase||SUPABASE_URL.startsWith("PASTE")){warn("Not connected yet: add your Supabase URL and key at the top of the script.")}
+else{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ db.auth.getSession().then(({data})=>setUser(data.session?.user||null));
+ db.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));
+ load()}
+}
+</script>
+</body>
+</html>
