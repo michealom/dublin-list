@@ -37,10 +37,10 @@ button,select,input,textarea{font:inherit;color:inherit}
 <header class="band hero">
  <div class="wrap">
   <div>
-   <h1>Dublin bars &amp; restaurants</h1>
-   <p>Rated out of ten, ordered from Dalkey up to Clontarf.</p>
+   <h1 id="ttl">Dublin bars &amp; restaurants</h1>
+   <p id="sub">Rated out of ten, ordered from Dalkey up to Clontarf.</p>
    <div class="figs" id="figs"></div>
-   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="addBtn" hidden>Add a place</button><button class="btn ghost" id="authBtn" hidden>Sign in to edit</button><span id="who" style="color:var(--mute);font-size:14px"></span></div>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="addBtn" hidden>Add a place</button><button class="btn" id="mineBtn">Make your own list</button><button class="btn ghost" id="switchBtn" hidden></button><button class="btn ghost" id="shareBtn" hidden>Copy link to my list</button><button class="btn ghost" id="authBtn">Sign in</button><span id="who" style="color:var(--mute);font-size:14px"></span></div>
   </div>
   <div class="mosaic" id="mosaic" aria-label="Categories"></div>
  </div>
@@ -169,18 +169,31 @@ select,.fld input,.fld textarea{min-height:44px;padding:0 10px;border:1.5px soli
 
 <div class="ov" id="lov" role="dialog" aria-modal="true" aria-labelledby="lh">
  <form class="sheet" id="lform">
-  <h3 id="lh">Sign in to edit</h3>
-  <p style="color:var(--mute);margin:0 0 14px">Enter your email and we'll send you a sign-in link. Open it on this device.</p>
+  <h3 id="lh">Sign in</h3>
+  <div class="seg" id="lmode" style="margin-bottom:14px;width:max-content"><button type="button" data-m="in" aria-pressed="true">Sign in</button><button type="button" data-m="up" aria-pressed="false">Create account</button></div>
   <label class="fld">Email<input id="lemail" type="email" required autocomplete="email"></label>
+  <label class="fld">Password<input id="lpass" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
   <p id="lmsg" style="font-size:14px;min-height:1em"></p>
-  <div class="acts"><button class="btn" type="submit">Send link</button><button class="btn ghost" type="button" id="lcancel">Cancel</button></div>
+  <div class="acts"><button class="btn" type="submit" id="lgo">Sign in</button><button class="btn ghost" type="button" id="lcancel">Cancel</button><button class="del" type="button" id="llink" style="color:var(--mute)">Email me a link instead</button></div>
+ </form>
+</div>
+<div class="ov" id="oov" role="dialog" aria-modal="true" aria-labelledby="oh">
+ <form class="sheet" id="oform">
+  <h3 id="oh">Start your own list</h3>
+  <label class="fld">Your first name<input id="oname" required autocomplete="given-name" maxlength="30"></label>
+  <div class="fld">How do you want to start?
+   <label class="chk"><input type="radio" name="ostart" value="copy" checked> With Micheál's places (no ratings or notes), so you just rate them</label>
+   <label class="chk"><input type="radio" name="ostart" value="blank"> Empty, and add my own places</label>
+  </div>
+  <p id="omsg" style="font-size:14px;min-height:1em"></p>
+  <div class="acts"><button class="btn" type="submit" id="ogo">Create my list</button><button class="btn ghost" type="button" id="ocancel">Not now</button></div>
  </form>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
 <script>
 // ===== YOUR SETTINGS: paste these from Supabase > Project Settings > API =====
 const SUPABASE_URL="https://nqhpljljamfltdxasapv.supabase.co";
-const OWNER_EMAIL="momorain2009@hotmail.com";
+const DEFAULT_LIST="micheal";
 const SUPABASE_ANON_KEY="sb_publishable_dPC11dNb3qPpuqIFWKfHHA_lNFnbE_L";
 // ============================================================================
 {
@@ -189,7 +202,7 @@ const CN=Object.fromEntries(CAT.map(c=>[c[0],c]));
 const ZN=["","Dalkey – Dún Laoghaire","Monkstown – Blackrock – Stillorgan","Terenure – Rathgar – Rathmines","Ranelagh – Clonskeagh","Ballsbridge – Sandymount – Docklands","Portobello – Camden – Aungier","Stephen's Green – Baggot – Dawson","Grafton quarter","Trinity – Temple Bar – Dame St","Liberties","North inner city – Smithfield","Phibsborough – Drumcondra – Glasnevin","Clontarf"];
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const col=r=>{const h=r<=7?18:r>=10?130:r<8.5?18+(r-7)/1.5*30:48+(r-8.5)/1.5*82;return`hsl(${h} 78% ${r>=9.4?58:66}%)`};
-let P=[],db=null,canWrite=false,loaded=false,edit=null;
+let P=[],db=null,canWrite=false,me=null,myProf=null,view=null,loaded=false,edit=null;
 const st={cat:"Dinner",s:"",q:"",price:"",sort:"z",z:0};
 $("f_c").innerHTML=CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join("");
 $("f_z").innerHTML=ZN.map((z,i)=>i?`<option value="${i}">${i} · ${z}</option>`:"").join("");
@@ -212,7 +225,7 @@ function render(){
  $("count").textContent=loaded?`${L.length} ${L.length===1?"place":"places"}${st.q?" across all categories":" in "+CN[st.cat][1].toLowerCase()}`:"";
  let h="";
  if(!loaded)h=`<p class="msg">Loading your list…</p>`;
- else if(!L.length)h=`<p class="msg" style="padding:30px 0">Nothing matches. Try clearing a filter.</p>`;
+ else if(!L.length)h=`<p class="msg" style="padding:30px 0">${P.length?"Nothing matches. Try clearing a filter.":(canWrite?"Your list is empty. Tap Add a place to start.":"This list is empty so far.")}</p>`;
  else if(st.sort==="z"){let z=-1,g="";for(const p of L){if(p.z!==z){if(g)h+=g+"</div>";z=p.z;g=`<div class="zh"><b>${esc(ZN[z]||"No zone yet")}</b><span>Zone ${z||"–"}</span></div><div class="grid">`}g+=card(p)}h+=g+"</div>"}
  else h=`<div class="grid">${L.map(card).join("")}</div>`;
  $("out").innerHTML=h;
@@ -230,7 +243,7 @@ $("q").addEventListener("input",e=>{st.q=e.target.value.toLowerCase().trim();ren
 $("price").addEventListener("change",e=>{st.price=e.target.value;render()});
 $("sort").addEventListener("change",e=>{st.sort=e.target.value;render()});
 $("zones").addEventListener("click",e=>{const b=e.target.closest("button");if(b){const z=+b.dataset.z;st.z=st.z===z?0:z;render()}});
-const toRow=o=>({name:o.n,category:o.c,area:o.a||"",zone:o.z||0,type:o.t||"",rating:o.r,price:o.p||null,status:o.s,notes:o.no||"",up_next:!!o.up,sort_order:o.o??100000,updated_at:new Date().toISOString()});
+const toRow=o=>({owner_id:me&&me.id,name:o.n,category:o.c,area:o.a||"",zone:o.z||0,type:o.t||"",rating:o.r,price:o.p||null,status:o.s,notes:o.no||"",up_next:!!o.up,sort_order:o.o??100000,updated_at:new Date().toISOString()});
 async function write(id,obj){if(!db)throw{message:"Not connected."};const q=id?db.from("places").update(toRow(obj)).eq("id",id).select():db.from("places").insert(toRow(obj)).select();const {data,error}=await q;if(error)throw error;if(!data||!data.length)throw{message:"Not allowed – are you signed in with your own email?"};await load()}
 async function toggleStar(id){const p=P.find(x=>x.id===id);if(!p||!canWrite)return;p.up=!p.up;render();try{await write(id,{...p})}catch(e){p.up=!p.up;render();warn("Couldn't save that star. "+(e.message||""))}}
 function onCards(e){const s=e.target.closest("[data-star]");if(s){e.stopPropagation();toggleStar(s.dataset.star);return}const c=e.target.closest(".card");if(c&&canWrite)openEd(P.find(p=>p.id===c.dataset.id))}
@@ -259,17 +272,50 @@ $("csv").addEventListener("click",async()=>{const q=v=>`"${String(v??"").replace
  try{await navigator.clipboard.writeText(rows.map(r=>r.map(q).join(",")).join("\n"));$("csvmsg").textContent=`Copied ${P.length} places. Paste into Excel.`}catch(e){$("csvmsg").textContent="Your browser blocked copying here."}});
 render();
 // data
-async function load(){const {data,error}=await db.from("places").select("*").order("sort_order");if(error){warn("Couldn't load the list: "+error.message);return}
- P=data.map(x=>({id:x.id,n:x.name,c:x.category,a:x.area,z:+x.zone||0,t:x.type,r:x.rating==null?null:+x.rating,p:x.price,s:x.status,no:x.notes,up:x.up_next,o:x.sort_order}));loaded=true;warn("");render()}
-function setUser(u){const own=!!u&&(u.email||"").toLowerCase()===OWNER_EMAIL;canWrite=own;$("addBtn").hidden=!own;$("authBtn").hidden=!u&&location.hash!=="#edit";$("authBtn").textContent=u?"Sign out":"Sign in to edit";$("who").textContent=u?(own?u.email:u.email+" · view only"):"";render()}
-addEventListener("hashchange",()=>{if(!canWrite&&location.hash==="#edit")$("authBtn").hidden=false});
-$("authBtn").addEventListener("click",async()=>{if(canWrite){await db.auth.signOut();setUser(null)}else{$("lmsg").textContent="";$("lov").classList.add("on");$("lemail").focus()}});
-$("lcancel").addEventListener("click",()=>$("lov").classList.remove("on"));
-$("lform").addEventListener("submit",async e=>{e.preventDefault();$("lmsg").textContent="Sending…";const {error}=await db.auth.signInWithOtp({email:$("lemail").value.trim(),options:{emailRedirectTo:location.origin+location.pathname}});$("lmsg").textContent=error?"Couldn't send: "+error.message:"Check your email and tap the link."});
+const params=new URLSearchParams(location.search);let slug=(params.get("list")||DEFAULT_LIST).toLowerCase();
+async function load(){const {data:pr}=await db.from("profiles").select("*").eq("slug",slug).maybeSingle();
+ if(!pr){warn("No list found at this link.");P=[];loaded=true;render();return}view=pr;
+ const {data,error}=await db.from("places").select("*").eq("owner_id",pr.id).order("sort_order");if(error){warn("Couldn't load the list: "+error.message);return}
+ P=data.map(x=>({id:x.id,n:x.name,c:x.category,a:x.area,z:+x.zone||0,t:x.type,r:x.rating==null?null:+x.rating,p:x.price,s:x.status,no:x.notes,up:x.up_next,o:x.sort_order}));loaded=true;warn("");ui();render()}
+function go(s){slug=s;const u=new URL(location.href);if(s===DEFAULT_LIST)u.searchParams.delete("list");else u.searchParams.set("list",s);history.replaceState(null,"",u);loaded=false;render();load()}
+function ui(){const mine=!!(me&&view&&me.id===view.id);canWrite=mine;
+ $("ttl").textContent=view?(view.slug===DEFAULT_LIST?"Dublin bars & restaurants":view.name+"'s Dublin list"):"Dublin bars & restaurants";
+ $("sub").textContent=view&&view.slug!==DEFAULT_LIST?(mine?"Your list. Tap any place to rate it.":view.name+"'s ratings, ordered from Dalkey up to Clontarf."):(mine?"Your list. Tap any place to rate it.":"Micheál's ratings, ordered from Dalkey up to Clontarf.");
+ $("addBtn").hidden=!mine;$("shareBtn").hidden=!myProf;$("mineBtn").hidden=!!myProf;
+ $("switchBtn").hidden=!myProf&&(!view||view.slug===DEFAULT_LIST);
+ $("switchBtn").textContent=mine?"See Micheál's list":(myProf?"Go to my list":"See Micheál's list");
+ $("authBtn").textContent=me?"Sign out":"Sign in";$("who").textContent=me?(myProf?myProf.name+" · "+me.email:me.email):"";render()}
+async function setUser(u){me=u||null;myProf=null;if(me){const {data}=await db.from("profiles").select("*").eq("id",me.id).maybeSingle();myProf=data||null;if(!myProf&&pendingStart)openOnboard()}ui()}
+let pendingStart=false,mode="in";
+const openAuth=m=>{mode=m;[...$("lmode").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));$("lh").textContent=m==="up"?"Create your account":"Sign in";$("lgo").textContent=m==="up"?"Create account":"Sign in";$("lpass").autocomplete=m==="up"?"new-password":"current-password";$("lmsg").textContent="";$("lov").classList.add("on");$("lemail").focus()};
+$("lmode").addEventListener("click",e=>{const b=e.target.closest("button");if(b)openAuth(b.dataset.m)});
+$("authBtn").addEventListener("click",async()=>{if(me){await db.auth.signOut();go(DEFAULT_LIST)}else openAuth("in")});
+$("mineBtn").addEventListener("click",()=>{pendingStart=true;if(me)openOnboard();else openAuth("up")});
+$("switchBtn").addEventListener("click",()=>go(canWrite||!myProf?DEFAULT_LIST:myProf.slug));
+$("shareBtn").addEventListener("click",async()=>{const l=location.origin+location.pathname+"?list="+myProf.slug;try{await navigator.clipboard.writeText(l);$("shareBtn").textContent="Link copied"}catch(e){$("shareBtn").textContent=l}setTimeout(()=>$("shareBtn").textContent="Copy link to my list",3000)});
+$("lcancel").addEventListener("click",()=>{$("lov").classList.remove("on");pendingStart=false});
+$("lform").addEventListener("submit",async e=>{e.preventDefault();const email=$("lemail").value.trim(),password=$("lpass").value;if(password.length<6){$("lmsg").textContent="Password needs at least 6 characters.";return}
+ $("lmsg").textContent=mode==="up"?"Creating your account…":"Signing in…";
+ const {data,error}=mode==="up"?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});
+ if(error){$("lmsg").textContent=error.message;return}
+ if(mode==="up"&&!data.session){$("lmsg").textContent="Account made, but email confirmation is switched on in Supabase. Ask Micheál.";return}
+ $("lov").classList.remove("on")});
+$("llink").addEventListener("click",async()=>{const email=$("lemail").value.trim();if(!email){$("lmsg").textContent="Enter your email first.";return}$("lmsg").textContent="Sending…";const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});$("lmsg").textContent=error?"Couldn't send: "+error.message:"Check your email and tap the link."});
+function openOnboard(){$("omsg").textContent="";$("oov").classList.add("on");$("oname").focus()}
+$("ocancel").addEventListener("click",()=>{$("oov").classList.remove("on");pendingStart=false});
+$("oform").addEventListener("submit",async e=>{e.preventDefault();const name=$("oname").value.trim();if(!name)return;$("ogo").disabled=true;$("omsg").textContent="Setting up your list…";
+ try{let base=name.normalize("NFKD").replace(/[^\w]/g,"").toLowerCase().slice(0,20)||"list",s=base,i=0;
+  while(true){const {data}=await db.from("profiles").select("id").eq("slug",s).maybeSingle();if(!data)break;s=base+(++i+Math.floor(Math.random()*90+10))}
+  const {error:pe}=await db.from("profiles").insert({id:me.id,name,slug:s});if(pe)throw pe;
+  if(document.querySelector('input[name=ostart]:checked').value==="copy"){const {data:d}=await db.from("profiles").select("id").eq("slug",DEFAULT_LIST).single();
+   const {data:src,error:se}=await db.from("places").select("name,category,area,zone,type,price,sort_order").eq("owner_id",d.id);if(se)throw se;
+   const rows=src.map(({id,owner_id,created_at,updated_at,...x})=>({...x,owner_id:me.id,rating:null,status:"To try",notes:"",up_next:false}));const {error:ie}=await db.from("places").insert(rows);if(ie)throw ie}
+  myProf={id:me.id,name,slug:s};pendingStart=false;$("oov").classList.remove("on");go(s)}
+ catch(err){$("omsg").textContent="Something went wrong: "+(err.message||err)}finally{$("ogo").disabled=false}});
 if(!window.supabase||SUPABASE_URL.startsWith("PASTE")){warn("Not connected yet: add your Supabase URL and key at the top of the script.")}
 else{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
  db.auth.getSession().then(({data})=>setUser(data.session?.user||null));
- db.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));
+ db.auth.onAuthStateChange((ev,s)=>{if(ev==="SIGNED_IN"||ev==="SIGNED_OUT")setUser(s?.user||null)});
  load()}
 }
 </script>
